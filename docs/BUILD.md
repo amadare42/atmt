@@ -40,6 +40,13 @@ The third-party sources are git submodules (`third_party/`, shallow, pinned by c
 To update one, check out the new tag inside its folder and commit the changed submodule pointer. `-static` links keep every dll free
 of libc++/libunwind dependencies, so they run on a plain Windows install.
 
+### Shaders
+
+The mods' shaders are compiled ahead of time into checked-in headers, because `d3dcompiler_47.dll` can be missing
+or blocked in a Wine prefix (the overlay then failed to load with error 126). After editing
+`mods/deckscreen/src/text_prefilter.hlsl` or updating `third_party/imgui`, run `python tools/gen_shaders.py`
+(Windows).
+
 ### Tests (no game needed)
 
 | test | covers |
@@ -48,6 +55,7 @@ of libc++/libunwind dependencies, so they run on a plain Windows install.
 | `atmt_al_test` | everything that decides what `load_last_save` does: the `-al` switch, which files are saves, which is newest, the options |
 | `atmt_auto_advance_test` | `auto_advance`'s decisions: a page's character count, a voice's length from its WAV header, when the countdown presses |
 | `atmt_bgm_test` | `bgm_info`'s song map as compiled into the dll (every line parses) and the path lookup its CreateFile hooks make |
+| `atmt_shader_test` | the shaders compiled ahead of time (overlay, crisp text): they match their sources and a software device takes them; no mod names a d3dcompiler dll |
 | `atmt_settings_test` | the loader's settings registry and the in-place ini writer |
 | `atmt_loader_test` | the loader and a mod in a sandbox folder, exactly as the game sees them: exports, forwarding to the renamed original, mod discovery and start |
 

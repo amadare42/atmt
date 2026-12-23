@@ -22,12 +22,12 @@
 // it) on that same call - the thread the game drives the context from - and the Phyre texture's view
 // (+0x2c) points at the shadow's. Off, the game's own views return.
 #include "text_prefilter.h"
+#include "text_prefilter_shaders.h"
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
 #include <d3d11.h>
-#include <d3dcompiler.h>
 
 #include <cmath>
 #include <cstdint>
@@ -84,54 +84,6 @@ ID3D11PixelShader* g_ps = nullptr;
 ID3D11Buffer* g_params = nullptr;
 bool g_shader_failed = false;
 
-const char kShader[] = R"(
-Texture2D<float4> src : register(t0);
-cbuffer Params : register(b0) {
-    float2 origin;   // texel coordinate at the quad's corner
-    float2 shrink;   // texels per pixel
-    float2 corner;   // the corner's pixel fraction
-    float weight;
-    float unused;
-};
-void vs(uint id : SV_VertexID, out float4 pos : SV_Position) {
-    float2 uv = float2((id << 1) & 2, id & 2);
-    pos = float4(uv * float2(2, -2) + float2(-1, 1), 0, 1);
-}
-float lanczos2(float x) {
-    x = abs(x);
-    if (x >= 2) return 0;
-    if (x < 1e-4) return 1;
-    float px = 3.14159265 * x;
-    return 2 * sin(px) * sin(px * 0.5) / (px * px);
-}
-float4 ps(float4 pos : SV_Position) : SV_Target {
-    uint w, h;
-    src.GetDimensions(w, h);
-    // The screen pixel this texel falls in, and that pixel's centre in texels.
-    float2 pixel = floor((pos.xy - origin) / shrink + corner);
-    float2 centre = origin + (pixel + 0.5 - corner) * shrink;
-    float2 reach = shrink * 2;
-    int2 lo = max(int2(floor(centre - reach)), 0);
-    int2 hi = min(int2(ceil(centre + reach)), int2(w, h));
-    float3 rgb = 0;
-    float a = 0;
-    float total = 0;
-    for (int y = lo.y; y < hi.y; ++y) {
-        float wy = lanczos2((y + 0.5 - centre.y) / shrink.y);
-        for (int x = lo.x; x < hi.x; ++x) {
-            float k = wy * lanczos2((x + 0.5 - centre.x) / shrink.x);
-            float4 t = src.Load(int3(x, y, 0));
-            rgb += t.rgb * t.a * k;
-            a += t.a * k;
-            total += k;
-        }
-    }
-    float coverage = saturate(a / max(total, 1e-4));
-    coverage = 1 - pow(1 - coverage, weight);   // stem darkening
-    return float4(a > 1e-4 ? saturate(rgb / a) : 0, coverage);
-}
-)";
-
 bool Readable(const void* p, size_t n) {
     MEMORY_BASIC_INFORMATION mbi;
     if (p == nullptr || VirtualQuery(p, &mbi, sizeof(mbi)) == 0) return false;
@@ -174,41 +126,22 @@ void Evict(Entry& e) {
     e = Entry{};
 }
 
-bool CompileShaders(ID3D11Device* device) {
+// Compiled ahead of time (text_prefilter.hlsl, tools/gen_shaders.py): d3dcompiler_47.dll is not
+// always there under Wine. A failure is logged once and leaves the game's own text.
+bool CreateShaders(ID3D11Device* device) {
     if (g_vs != nullptr) return true;
     if (g_shader_failed) return false;
-    g_shader_failed = true;
-    HMODULE compiler = LoadLibraryW(L"d3dcompiler_47.dll");
-    auto compile = compiler ? reinterpret_cast<decltype(&D3DCompile)>(GetProcAddress(compiler, "D3DCompile")) : nullptr;
-    if (compile == nullptr) {
-        g_log("text_prefilter: d3dcompiler_47.dll/D3DCompile not found");
-        return false;
-    }
-    ID3DBlob* vs = nullptr;
-    ID3DBlob* ps = nullptr;
-    ID3DBlob* errors = nullptr;
-    if (FAILED(compile(kShader, sizeof(kShader) - 1, "text_prefilter", nullptr, nullptr, "vs", "vs_4_0", 0, 0, &vs, &errors)) ||
-        FAILED(compile(kShader, sizeof(kShader) - 1, "text_prefilter", nullptr, nullptr, "ps", "ps_4_0", 0, 0, &ps, &errors))) {
-        g_log("text_prefilter: shader compile failed: %s",
-              errors ? static_cast<const char*>(errors->GetBufferPointer()) : "?");
-        SafeRelease(vs);
-        SafeRelease(ps);
-        SafeRelease(errors);
-        return false;
-    }
-    const bool ok = SUCCEEDED(device->CreateVertexShader(vs->GetBufferPointer(), vs->GetBufferSize(), nullptr, &g_vs)) &&
-                    SUCCEEDED(device->CreatePixelShader(ps->GetBufferPointer(), ps->GetBufferSize(), nullptr, &g_ps));
-    vs->Release();
-    ps->Release();
     D3D11_BUFFER_DESC cb{32, D3D11_USAGE_DEFAULT, D3D11_BIND_CONSTANT_BUFFER, 0, 0, 0};
-    if (!ok || FAILED(device->CreateBuffer(&cb, nullptr, &g_params))) {
-        g_log("text_prefilter: could not create the shaders");
+    if (FAILED(device->CreateVertexShader(kTextPrefilterVs, sizeof(kTextPrefilterVs), nullptr, &g_vs)) ||
+        FAILED(device->CreatePixelShader(kTextPrefilterPs, sizeof(kTextPrefilterPs), nullptr, &g_ps)) ||
+        FAILED(device->CreateBuffer(&cb, nullptr, &g_params))) {
+        g_log("text_prefilter: could not create the shaders - crisp text off");
         SafeRelease(g_vs);
         SafeRelease(g_ps);
         SafeRelease(g_params);
+        g_shader_failed = true;
         return false;
     }
-    g_shader_failed = false;
     g_log("text_prefilter: shaders ready");
     return true;
 }
@@ -339,10 +272,12 @@ void Refresh(ID3D11DeviceContext* context, ID3D11Resource* resource) {
         if (e.shadow == nullptr) {
             ID3D11Device* device = nullptr;
             context->GetDevice(&device);
-            const bool ok = CompileShaders(device) && CreateShadow(device, e);
+            const bool ok = CreateShaders(device) && CreateShadow(device, e);
             device->Release();
             if (!ok) {
-                g_log("text_prefilter: could not create a shadow for %p", static_cast<void*>(e.source));
+                if (!g_shader_failed) {
+                    g_log("text_prefilter: could not create a shadow for %p", static_cast<void*>(e.source));
+                }
                 ReleaseShadow(e);
                 e.usable = false;
                 continue;

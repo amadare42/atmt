@@ -47,7 +47,7 @@ if ($Clean) {
 }
 $targets = 'atmt_loader', 'atmt_loader_gfsdk', 'atmt_overlay', 'trails_dialog_logger', 'load_last_save',
            'deckscreen', 'stick_rotation_speed', 'battle_load', 'bgm_info', 'auto_advance', 'quality_tweaks',
-           'atmt_selftest', 'atmt_al_test', 'atmt_bgm_test', 'atmt_auto_advance_test', 'atmt_settings_test', 'atmt_loader_test', 'atmt_dummy_orig',
+           'atmt_selftest', 'atmt_al_test', 'atmt_bgm_test', 'atmt_auto_advance_test', 'atmt_shader_test', 'atmt_settings_test', 'atmt_loader_test', 'atmt_dummy_orig',
            'atmt_inject', 'atmt_modules', 'atmt_schema_dump'
 cmake -S $root -B $build -G "MinGW Makefiles" -DCMAKE_MAKE_PROGRAM=mingw32-make `
     -DCMAKE_C_COMPILER=i686-w64-mingw32-gcc -DCMAKE_CXX_COMPILER=i686-w64-mingw32-g++ `
@@ -98,6 +98,10 @@ if ($LASTEXITCODE -ne 0) { throw "the bgm_info offline tests failed" }
 # the auto_advance mod's page count, voice length and countdown
 & (Join-Path $tests 'atmt_auto_advance_test.exe')
 if ($LASTEXITCODE -ne 0) { throw "the auto_advance offline tests failed" }
+
+# the shaders compiled ahead of time, and that no mod needs a d3dcompiler dll (Wine may not have it)
+& (Join-Path $tests 'atmt_shader_test.exe') (Join-Path $root 'mods\deckscreen\src\text_prefilter.hlsl') @schemaMods
+if ($LASTEXITCODE -ne 0) { throw "the shader tests failed" }
 
 # the loader's settings registry and the in-place ini writer (AtmtModApi::settings_*)
 & (Join-Path $tests 'atmt_settings_test.exe') (Join-Path $tmp 'settings')

@@ -10,15 +10,17 @@
 add_library(atmt_overlay SHARED
     src/mod_entry.cpp
     src/host.cpp
+    src/imgui_shaders.cpp
     src/input.cpp
     src/settings_bar.cpp)
 
 target_include_directories(atmt_overlay PRIVATE src ${ATMT_SHARED_DIR})
 target_compile_definitions(atmt_overlay PRIVATE _WIN32_WINNT=0x0600)
 # imgui carries its own include dirs (and IMGUI_IMPL_WIN32_DISABLE_GAMEPAD: the pad is this mod's to
-# read and filter, not the backend's); d3dcompiler is what the DX11 backend compiles its shaders
-# with, dwmapi is what the win32 backend asks for ("MinGW will require linking with -ldwmapi").
-target_link_libraries(atmt_overlay PRIVATE imgui d3d11 dxgi d3dcompiler dwmapi)
+# read and filter, not the backend's); dwmapi is what the win32 backend asks for ("MinGW will
+# require linking with -ldwmapi"). The DX11 backend's D3DCompile is src/imgui_shaders.cpp: never link
+# d3dcompiler, a Wine prefix may not have it.
+target_link_libraries(atmt_overlay PRIVATE imgui d3d11 dxgi dwmapi)
 if(MINGW)
     target_link_options(atmt_overlay PRIVATE -static)
 endif()

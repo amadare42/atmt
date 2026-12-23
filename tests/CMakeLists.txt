@@ -58,6 +58,17 @@ add_executable(atmt_auto_advance_test EXCLUDE_FROM_ALL test_auto_advance.cpp)
 atmt_console(atmt_auto_advance_test)
 target_include_directories(atmt_auto_advance_test PRIVATE ${CMAKE_SOURCE_DIR}/mods/auto_advance/src)
 
+# ---------------------------------------------------------------- precompiled shaders
+# The overlay's and crisp text's shaders (tools/gen_shaders.py) on a software device, and that no
+# mod needs a d3dcompiler dll.
+add_executable(atmt_shader_test EXCLUDE_FROM_ALL
+    test_shaders.cpp
+    ${CMAKE_SOURCE_DIR}/mods/overlay/src/imgui_shaders.cpp)
+atmt_console(atmt_shader_test)
+target_include_directories(atmt_shader_test PRIVATE
+    ${CMAKE_SOURCE_DIR}/mods/overlay/src ${CMAKE_SOURCE_DIR}/mods/deckscreen/src)
+target_link_libraries(atmt_shader_test PRIVATE imgui d3d11 dxgi dwmapi)
+
 # ---------------------------------------------------------------- settings registry
 # The loader's settings registry and the in-place ini writer it saves through, linked
 # straight from the loader's sources: no dll, no game.

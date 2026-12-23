@@ -4,9 +4,9 @@
   "loader": {"title": "Loader", "version": "0.1.0", "changelog": ""},
   "data": {"title": "Presets and game data", "version": "0.1.1", "changelog": "The Steam Deck preset sets a larger auto-advance timer; settings for the new mods."},
   "mods": [
-    {"name": "atmt_overlay", "title": "Overlay", "version": "0.1.1", "changelog": "LT/RT can be part of the settings chord."},
+    {"name": "atmt_overlay", "title": "Overlay", "version": "0.1.2", "changelog": "Starts in Wine prefixes where d3dcompiler_47.dll is missing or blocked (error 126, seen with Lutris); the dialog log and the auto-advance timer need it."},
     {"name": "trails_dialog_logger", "title": "Dialog log", "version": "0.1.1", "changelog": "No more stray letters left over from some inline text codes."},
-    {"name": "deckscreen", "title": "Deckscreen (Steam Deck)", "version": "0.1.1", "changelog": "The master quartz level-up popup after battle stays centred and readable."},
+    {"name": "deckscreen", "title": "Deckscreen (Steam Deck)", "version": "0.1.2", "changelog": "Crisp small text works without d3dcompiler_47.dll."},
     {"name": "stick_rotation_speed", "title": "Camera", "version": "0.1.0", "changelog": ""},
     {"name": "load_last_save", "title": "Autoload", "version": "0.1.1", "changelog": "Hold Space / RT at startup to skip the load or force it; the old fallback load route is removed.", "min_manager_version": "0.1.1"},
     {"name": "battle_load", "title": "Battle load", "version": "0.1.1", "changelog": "LT/RT can be part of its pad chord."},

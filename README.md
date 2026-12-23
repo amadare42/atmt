@@ -181,6 +181,14 @@ MIT
 
 # Changelog
 
+## 0.2.1
+
+- **Overlay** - starts in Wine prefixes where `d3dcompiler_47.dll` is missing or blocked (error 126, seen with Lutris).
+  The dialog log and the auto-advance timer, which need the overlay, work there again.
+- **Steam Deck screen** - crisp small text works without that dll too.
+
+Versions: Overlay and Deckscreen 0.1.2; everything else is unchanged.
+
 ## 0.2.0
 
 - **New: Auto-advance dialog** - pages turn by themselves after the voice line and a reading time, with a pie timer.
