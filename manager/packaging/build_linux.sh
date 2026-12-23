@@ -43,6 +43,13 @@ if [ -z "$VERSION" ]; then
     VERSION=$(sed -n 's/.*set(ATMT_MANAGER_VERSION "\([^"]*\)".*/\1/p' "$SRC/manager/CMakeLists.txt" | head -1)
 fi
 
+# The updater compares this version: an app that reports another one offers its own update for ever.
+SAYS=$("$OUT/atmt_manager" --cli help | sed -n 1p)
+case "$SAYS" in
+    "atmt_manager $VERSION "*) ;;
+    *) echo "the built app should be $VERSION but says '$SAYS'" >&2; exit 1 ;;
+esac
+
 APPDIR="$OUT/AppDir"
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/atmt_manager"

@@ -186,8 +186,10 @@ MIT
 - **Overlay** - starts in Wine prefixes where `d3dcompiler_47.dll` is missing or blocked (error 126, seen with Lutris).
   The dialog log and the auto-advance timer, which need the overlay, work there again.
 - **Steam Deck screen** - crisp small text works without that dll too.
+- **ATMT Manager** - the 0.2.0 download reported itself as 0.1.0: it kept offering its own update and left Autoload out.
+  Update the app, then install the updates.
 
-Versions: Overlay and Deckscreen 0.1.2; everything else is unchanged.
+Versions: ATMT Manager, Overlay and Deckscreen 0.1.2; everything else is unchanged.
 
 ## 0.2.0
 

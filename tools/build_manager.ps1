@@ -35,7 +35,12 @@ if ($LASTEXITCODE -ne 0) { throw 'fetching the submodules failed' }
 $payload = Join-Path $root 'dist\payload'
 $stageArgs = @('-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'stage_payload.ps1'), '-Out', $payload)
 $cmakeExtra = @("-DATMT_RELEASE_REPO=$Repo")
-if ($Version) { $cmakeExtra += "-DATMT_MANAGER_VERSION=$Version" }
+# Without -Version the cached one is dropped (-U), or a build tree made before a bump keeps building
+# the old version: the 0.1.1 apps of release v0.2.0 said they were 0.1.0.
+$cmakeExtra += $(if ($Version) { "-DATMT_MANAGER_VERSION=$Version" } else { '-UATMT_MANAGER_VERSION' })
+$expected = if ($Version) { $Version } else {
+    (Select-String -Path (Join-Path $root 'manager\CMakeLists.txt') -Pattern 'set\(ATMT_MANAGER_VERSION "([^"]+)"').Matches[0].Groups[1].Value
+}
 & powershell @stageArgs
 if ($LASTEXITCODE -ne 0) { throw "staging the payload failed" }
 
@@ -63,6 +68,8 @@ if (-not $NoWindows) {
         if ($LASTEXITCODE -ne 0) { throw "the manager tests failed" }
     }
     Copy-Item (Join-Path $build 'atmt_manager.exe') (Join-Path $root 'dist\atmt_manager.exe') -Force
+    $says = @(& (Join-Path $root 'dist\atmt_manager.exe') --cli help)[0]
+    if (-not "$says".StartsWith("atmt_manager $expected ")) { throw "the built app should be $expected but says '$says'" }
     & (Join-Path $root 'dist\atmt_manager.exe') --cli verify-payload
     if ($LASTEXITCODE -ne 0) { throw "the built app does not accept its payload" }
     Write-Host ("built dist\atmt_manager.exe ({0} KB), payload in dist\payload" -f `
