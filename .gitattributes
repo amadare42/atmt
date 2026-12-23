@@ -5,3 +5,10 @@ tools/*.sh text eol=lf
 # The manager's Linux build scripts run in a Linux container (manager/packaging, CI).
 manager/packaging/*.sh text eol=lf
 manager/packaging/Dockerfile text eol=lf
+# Files that ship as they are checked out. A component is "changed" when its bytes are (tools/release.ps1),
+# so their line endings must not depend on the checkout; these are the published ones (v0.2.0).
+manager/payload/data/** text eol=lf
+manager/payload/data/presets/steam_deck_800p.json text eol=crlf
+mods/*/*.ini text eol=lf
+# appimagetool refuses a desktop file with CRLF.
+manager/packaging/*.desktop text eol=lf
